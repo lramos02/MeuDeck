@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>MeuDeck</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none}
+body{margin:0;height:100vh;display:flex;background:transparent;color:#e8e8f0;font:14px system-ui}
+input,button{font:inherit;color:inherit;background:#1d1f2b;border:1px solid #33364a;border-radius:6px;padding:6px 8px;cursor:pointer}
+input{width:100%;margin-bottom:6px;cursor:text}
+[hidden]{display:none!important}
+
+/* Barra (vertical é o padrão; body.horizontal coloca em cima) */
+#barra{width:64px;flex:none;display:flex;flex-direction:column;background:#14151e;border-right:1px solid #2a2c3a}
+#topo{flex:1;min-height:0;min-width:0;padding:8px;overflow:hidden auto;scrollbar-width:none}
+#lista,#atalhos{display:flex;flex-direction:column;gap:6px}
+#lista{padding:4px;margin-bottom:8px;background:#1b1d29;border:1px solid #2a2c3a;border-radius:14px}
+#lista:empty{display:none}
+#atalhos{padding:8px 12px;border-top:1px solid #2a2c3a}
+.icone{display:flex;align-items:center;gap:8px;padding:0;background:none;border:0;border-radius:11px}
+.cara{position:relative;flex:none;display:grid;place-items:center;width:38px;height:38px;background:#1d1f2b;border:1px solid #33364a;border-radius:11px;font-size:15px;font-weight:600}
+.cara img{display:block;width:100%;height:100%;padding:3px;object-fit:contain}
+img.pixel{image-rendering:pixelated}
+.nome{display:none;max-width:160px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ponto{position:absolute;right:-3px;bottom:-3px;width:11px;height:11px;border-radius:50%;background:#34d399;border:2px solid #14151e}
+.off .ponto{background:#6b7080}
+.off .nome,.off .cara img{opacity:.55}
+.vazio .cara{border-style:dashed;background:none;opacity:.6;font-weight:400}
+#mais .cara{font-size:22px;font-weight:400}
+#mais{margin-left:5px}
+.icone:hover .cara{border-color:#8b7cf6}
+body.single .icone.on .cara{outline:2px solid #8b7cf6;outline-offset:1px}
+
+body.horizontal{flex-direction:column}
+body.horizontal #barra{width:auto;height:52px;flex-direction:row;align-items:center;border-right:0;border-bottom:1px solid #2a2c3a}
+body.horizontal #topo{display:flex;align-items:center;padding:0 8px;overflow:auto hidden}
+body.horizontal #lista,body.horizontal #atalhos{flex-direction:row}
+body.horizontal #lista{flex:none;margin:0 6px 0 0;padding:3px}
+body.horizontal #atalhos{flex:none;padding:0 10px;border-top:0;border-left:1px solid #2a2c3a}
+body.horizontal .icone{flex:none;padding:4px 10px 4px 6px}
+body.horizontal .cara{width:26px;height:26px;border-radius:8px;font-size:11px}
+body.horizontal .cara img{padding:1px}
+body.horizontal .nome{display:block}
+body.horizontal #mais{margin:0}
+body.horizontal #mais .cara{font-size:18px}
+body.horizontal .icone:hover{background:#232533}
+body.horizontal.single .icone.on{background:#2d2f42}
+body.horizontal.single .icone.on .cara{outline:0;border-color:#8b7cf6}
+
+/* Painéis e menu */
+#f,#r,#g,#menu{position:fixed;z-index:10;background:#181a24;border:1px solid #33364a;border-radius:10px;box-shadow:0 8px 24px #0008}
+#f,#r,#g{width:280px;padding:12px}
+#g p{margin:0 0 10px;font-size:12px;opacity:.7}
+#opcoes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px}
+#opcoes button{display:grid;place-items:center;aspect-ratio:1;padding:5px;border-radius:11px;font-weight:600}
+#opcoes button:hover{background:#2a2c3a}
+#opcoes button.atual{border-color:#8b7cf6;outline:1px solid #8b7cf6}
+#opcoes img{display:block;width:100%;height:100%;object-fit:contain}
+#doPc{width:100%}
+#menu{width:200px;padding:6px}
+#menu button{display:block;width:100%;text-align:left;background:none;border:0}
+#menu button:hover{background:#2a2c3a}
+#menu p{margin:4px 8px 6px;opacity:.7;font-size:12px;overflow:hidden;text-overflow:ellipsis}
+#menu hr{border:0;border-top:1px solid #33364a}
+
+/* celular */
+input{user-select:text}
+#f,#r,#g,#menu{max-width:calc(100vw - 16px);max-height:calc(100vh - 68px);overflow:auto}
+#menu{width:230px}
+#menu button{padding:11px 10px}
+#f button,#r button,#g>button{width:100%;padding:10px}
+#novo{flex:none;margin-right:8px;padding:5px 10px;background:#34d399;border:0;color:#0b1f17;font-weight:600}
+#ajustes .cara{font-size:15px}
+#atalhos{gap:0}
+body.horizontal #atalhos .nome{display:none}
+body.horizontal #atalhos .icone{padding:4px 6px}
+body.horizontal #atalhos{padding:0 4px}
+</style></head>
+<body class="horizontal single">
+<aside id="barra">
+  <div id="topo">
+    <div id="lista"></div>
+    <button id="mais" class="icone" title="Adicionar conta" aria-label="Adicionar conta"><span class="cara">+</span></button>
+  </div>
+  <button id="novo" hidden>Atualizar</button>
+  <div id="atalhos"><div></div><div></div></div>
+  <button id="ajustes" class="icone" title="Opções" aria-label="Opções"><span class="cara">⋮</span></button>
+</aside>
+<form id="f" hidden>
+  <input id="nome" placeholder="Nome da conta" required>
+  <input id="url" type="url" placeholder="https://endereco-do-jogo" required>
+  <button id="enviar">Adicionar conta</button>
+</form>
+<form id="r" hidden>
+  <input id="novoNome" placeholder="Novo nome" required>
+  <button>Renomear</button>
+</form>
+<div id="g" hidden>
+  <p>Escolha o ícone</p>
+  <div id="opcoes"></div>
+  <button id="doPc" type="button">Usar imagem do celular</button>
+  <input id="arquivo" type="file" accept="image/*" hidden>
+</div>
+<div id="menu" hidden></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const ler = (k) => JSON.parse(Nativo.ler(k) || 'null');
+let contas = ler('contas') || [];
+const salvar = () => Nativo.gravar('contas', JSON.stringify(contas));
+
+const ativas = new Map();   // id da conta -> { view, icone, dica }
+
+function focar(view) {
+  for (const a of ativas.values()) a.icone.classList.toggle('on', a.view === view);
+  if (!view) return;
+  Nativo.mostrar(view.id);
+  Nativo.gravar('ultima', JSON.stringify(view.id));
+}
+const horizontal = () => true;
+
+// O jogo em si é uma tela do Android; aqui fica só o controle dele
+function criarView(id, url) {
+  let mudo = false;
+  Nativo.ligar(id, url);
+  return {
+    id,
+    remove: () => Nativo.desligar(id),
+    reload: () => Nativo.recarregar(id),
+    isAudioMuted: () => mudo,
+    setAudioMuted: (v) => { mudo = v; Nativo.silenciar(id, v); }
+  };
+}
+
+const fecharMenu = () => { $('menu').hidden = true; };
+const fecharPaineis = () => { fecharMenu(); $('f').hidden = $('r').hidden = $('g').hidden = true; };
+
+// Abre um painel ao lado da barra (vertical) ou embaixo dela (horizontal), sem sair da janela
+function posicionar(el, alvoRect) {
+  const b = $('barra').getBoundingClientRect();
+  el.hidden = false;
+  const limitar = (v, max) => Math.max(8, Math.min(v, max - 8)) + 'px';
+  el.style.left = limitar(horizontal() ? alvoRect.left : b.right + 6, innerWidth - el.offsetWidth);
+  el.style.top = b.bottom + 6 + 'px';
+}
+
+const opcoesGerais = () => [
+  ['Adicionar conta', () => abrirForm(null, $('ajustes').getBoundingClientRect())],
+  [Nativo.emSegundoPlano() ? 'Não rodar em segundo plano' : 'Rodar em segundo plano', () => Nativo.trocarSegundoPlano()],
+  ['Ajustes de bateria', () => Nativo.bateria()],
+  ['Procurar atualização', () => Nativo.procurar()],
+];
+
+function abrirMenu(e, titulo, opcoes, rect) {
+  e.preventDefault(); e.stopPropagation();
+  fecharPaineis();
+  const p = document.createElement('p');
+  p.textContent = titulo;
+  $('menu').replaceChildren(p, ...opcoes.map((o) => {
+    if (!o) return document.createElement('hr');
+    const b = document.createElement('button');
+    b.textContent = o[0];
+    b.onclick = () => { fecharMenu(); o[1](); };
+    return b;
+  }));
+  posicionar($('menu'), rect);
+}
+$('ajustes').onclick = (e) => abrirMenu(e, 'MeuDeck', opcoesGerais(), $('ajustes').getBoundingClientRect());
+
+let aoRenomear = null;
+function abrirRenomear(atual, rect, feito) {
+  fecharPaineis();
+  aoRenomear = feito;
+  $('novoNome').value = atual;
+  posicionar($('r'), rect);
+  $('novoNome').select();
+}
+$('r').onsubmit = (e) => {
+  e.preventDefault();
+  const n = $('novoNome').value.trim();
+  if (!n) return;
+  $('r').hidden = true;
+  aoRenomear(n);
+};
+
+// Sites que têm imagem no botão (trecho do endereço -> arquivo); os outros usam 2 letras
+const IMAGENS = [
+  ['pokeafk.io/pokepedia', 'icones/pokepedia.png'],
+  ['pokeafk-tools/tierlist', 'icones/charizard-x.png']
+];
+
+// Bolinhas da galeria: [nome, cor clara, cor escura, desenho]
+const ESFERAS = [
+  ['Fogo', '#ffb36b', '#c22d12', '<path d="M33 13c2 9 13 13 13 25a14 14 0 0 1-28 0c0-6 3-10 6-13 0 4 2 6 4 6 4-4 2-11 5-18z"/>'],
+  ['Água', '#8fdcff', '#1259c4', '<path d="M32 13c7 10 13 17 13 24a13 13 0 0 1-26 0c0-7 6-14 13-24z"/>'],
+  ['Folha', '#b4f08a', '#1f8a3f', '<path d="M47 16C27 15 16 25 18 41l-3 7 4 1 4-6c17 3 25-8 24-27z"/>'],
+  ['Raio', '#ffe98a', '#d98a04', '<path d="M36 11 18 36h12l-4 17 20-26H33z"/>'],
+  ['Estrela', '#ffb0dc', '#c0267e', '<path d="m32 13 6 12 13 2-9.500 9.300 2.300 13.200L32 43.300 20.200 49.500l2.300-13.200L13 27l13-2z"/>'],
+  ['Lua', '#c3b4ff', '#4a2bb0', '<path d="M39 14a19 19 0 1 0 11 28A16 16 0 0 1 39 14z"/>'],
+  ['Cristal', '#a4fff0', '#0d8c8c', '<path d="M23 17h18l9 11-18 21-18-21z"/>'],
+  ['Neve', '#f2fbff', '#6f9fc4', '<path d="M32 13v38M15.500 22.500l33 19M48.500 22.500l-33 19" stroke="#fff" stroke-width="5" stroke-linecap="round"/>']
+].map(([nome, a, b, d]) => ({ nome, src: 'data:image/svg+xml,' + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><radialGradient id="g" cx=".35" cy=".28" r=".8"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient></defs><circle cx="32" cy="32" r="29" fill="url(#g)" stroke="#0b0c12" stroke-width="3"/><g fill="#fff">${d}</g><ellipse cx="22" cy="14" rx="9" ry="4" fill="#fff" opacity=".45" transform="rotate(-28 22 14)"/></svg>`) }));
+
+// c.icone guarda: 'letras', 'esfera:Nome', um arquivo de icones/ ou a imagem enviada (data:)
+const PADRAO = 'icones/master-ball.png';
+const iconeDe = (c) => c.icone || IMAGENS.find(([trecho]) => c.url.includes(trecho))?.[1] || PADRAO;
+const imagemDe = (v) => v.startsWith('esfera:') ? ESFERAS.find(x => x.nome === v.slice(7))?.src || PADRAO : v;
+function figura(v) {
+  const img = document.createElement('img');
+  img.src = imagemDe(v); img.alt = '';
+  img.classList.toggle('pixel', v.startsWith('icones/'));
+  return img;
+}
+
+let aoEscolher = null;
+function abrirGaleria(c, rect, feito) {
+  fecharPaineis();
+  aoEscolher = (v) => { $('g').hidden = true; feito(v); };
+  const opcoes = [[PADRAO, 'Bola do app'], ...ESFERAS.map(x => ['esfera:' + x.nome, x.nome]), ['letras', 'Letras do nome']];
+  $('opcoes').replaceChildren(...opcoes.map(([v, nome]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.title = nome; b.setAttribute('aria-label', nome);
+    b.classList.toggle('atual', v === iconeDe(c));
+    b.append(v === 'letras' ? [...c.nome].slice(0, 2).join('') : figura(v));
+    b.onclick = () => aoEscolher(v);
+    return b;
+  }));
+  posicionar($('g'), rect);
+}
+$('doPc').onclick = () => $('arquivo').click();
+$('arquivo').onchange = async (e) => {
+  const arq = e.target.files[0], feito = aoEscolher;
+  e.target.value = '';
+  if (!arq) return;
+  const img = new Image(), url = URL.createObjectURL(arq);
+  try {
+    img.src = url;
+    await img.decode();
+    const k = Math.min(1, 96 / Math.max(img.naturalWidth, img.naturalHeight));   // reduz para não pesar
+    const t = document.createElement('canvas');
+    t.width = Math.max(1, Math.round(img.naturalWidth * k)); t.height = Math.max(1, Math.round(img.naturalHeight * k));
+    const x = t.getContext('2d');
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(img, 0, 0, t.width, t.height);
+    feito(t.toDataURL('image/png'));
+  } catch { alert('Não consegui abrir essa imagem.'); }
+  URL.revokeObjectURL(url);
+};
+
+const elemento = (tag, classe, texto = '') => {
+  const x = document.createElement(tag);
+  x.className = classe; x.textContent = texto;
+  return x;
+};
+
+const esquecerConta = (c) => { Nativo.esquecer(c.id); contas = contas.filter(x => x.id !== c.id); salvar(); };
+
+// Serve para as contas e para os 2 sites fixos (que só carregam ao clicar)
+function montar(c, { onde = $('lista'), ligado = true, guardar = salvar, esquecer = esquecerConta, trocar } = {}) {
+  let view = null;
+  const dica = () => c.nome + ' · ' + new URL(c.url).hostname;
+  const icone = elemento('button', 'icone');
+  const cara = elemento('span', 'cara');
+  const letras = elemento('span', 'letras');
+  const desenharIcone = () => {
+    const v = iconeDe(c);
+    cara.querySelector('img, .letras')?.remove();
+    cara.prepend(v === 'letras' ? letras : figura(v));
+    cara.style.background = IMAGENS.some(([, arq]) => arq === v) ? '' : `hsl(${Number(c.id.slice(1)) % 360} 45% 32%)`;   // cor fixa por conta
+  };
+  desenharIcone();
+  cara.append(elemento('i', 'ponto'));   // verde = ligada, cinza = desligada
+  const rotulo = elemento('span', 'nome');
+  icone.append(cara, rotulo);
+  const escreverNome = () => {
+    letras.textContent = [...c.nome].slice(0, 2).join('');
+    rotulo.textContent = c.nome;
+    icone.title = dica();
+    icone.setAttribute('aria-label', c.nome);
+  };
+  escreverNome();
+  const rect = () => icone.getBoundingClientRect();
+
+  const ligar = () => {
+    view = criarView(c.id, c.url);   // cada conta tem login separado
+    ativas.set(c.id, { view, icone, dica });
+    icone.classList.remove('off');
+  };
+  const desligar = () => {
+    view?.remove(); view = null;
+    ativas.delete(c.id);
+    icone.classList.remove('on'); icone.classList.add('off');
+    icone.title = dica() + ' · desligada';
+  };
+  const remover = () => {
+    if (!confirm('Remover ' + c.nome + '?')) return;
+    desligar();
+    icone.remove();
+    esquecer(c);
+  };
+  const renomear = () => abrirRenomear(c.nome, rect(), (n) => { c.nome = n; guardar(); escreverNome(); });
+
+  const trocarIcone = () => abrirGaleria(c, rect(), (v) => { c.icone = v; guardar(); desenharIcone(); });
+
+  const abrirOpcoes = (e) => abrirMenu(e, dica(), [
+    ['Renomear', renomear],
+    ['Trocar ícone', trocarIcone],
+    ...(view ? [
+      ['Recarregar', () => view.reload()],
+      [view.isAudioMuted() ? 'Ativar som' : 'Silenciar', () => view.setAudioMuted(!view.isAudioMuted())],
+      ['Desligar', desligar],
+    ] : [['Ligar', () => { ligar(); focar(view); }]]),
+    ...(trocar ? [['Trocar site', () => trocar(rect())]] : []),
+    ['Remover', remover],
+  ], rect());
+  // Toque: mostra a conta. Segurar, ou tocar na conta que já está na tela: opções
+  let segurou = false, espera;
+  const soltar = () => clearTimeout(espera);
+  icone.onpointerdown = (e) => { segurou = false; espera = setTimeout(() => { segurou = true; abrirOpcoes(e); }, 450); };
+  icone.onpointerup = icone.onpointercancel = icone.onpointerleave = soltar;
+  icone.oncontextmenu = (e) => e.preventDefault();
+  icone.onclick = (e) => {
+    if (segurou) { e.stopPropagation(); return; }
+    if (icone.classList.contains('on')) return abrirOpcoes(e);
+    fecharPaineis();
+    if (!view) ligar();
+    focar(view);
+  };
+  if (ligado) ligar(); else { icone.classList.add('off'); }
+  icone.desligarConta = desligar;
+  onde.append(icone);
+  return view;
+}
+
+// Os 2 sites fixos no fim da barra
+const atalhos = ler('atalhos') || [   // padrão até você trocar algum
+  { id: 's100', nome: 'Tier List', url: 'https://keter45.github.io/pokeafk-tools/tierlist.html#tier/pve' },
+  { id: 's220', nome: 'Poképédia', url: 'https://pokeafk.io/pokepedia/' }
+];
+const salvarAtalhos = () => Nativo.gravar('atalhos', JSON.stringify(atalhos));
+function mostrarAtalho(i) {
+  const caixa = $('atalhos').children[i], c = atalhos[i];
+  caixa.replaceChildren();
+  if (c) return montar(c, {
+    onde: caixa, ligado: false, guardar: salvarAtalhos,
+    trocar: (rect) => abrirForm(i, rect),
+    esquecer: () => gravarAtalho(i, null)
+  });
+  const b = elemento('button', 'icone vazio');
+  b.append(elemento('span', 'cara', i + 1));
+  b.title = 'Escolher site ' + (i + 1);
+  b.onclick = () => abrirForm(i, b.getBoundingClientRect());
+  caixa.append(b);
+}
+function gravarAtalho(i, c) {
+  const antigo = atalhos[i] && ativas.get(atalhos[i].id);
+  if (antigo) { antigo.view.remove(); ativas.delete(atalhos[i].id); }
+  atalhos[i] = c;
+  salvarAtalhos();
+  mostrarAtalho(i);
+}
+
+// O mesmo painel cadastra uma conta (alvo null) ou um site fixo (alvo 0 ou 1)
+let alvo = null;
+function abrirForm(novo, rect) {
+  const f = $('f'), fixo = novo !== null;
+  const jaAberto = !f.hidden && alvo === novo;
+  fecharPaineis();
+  if (jaAberto) return;
+  alvo = novo;
+  f.reset();
+  $('nome').placeholder = fixo ? 'Nome do site' : 'Nome da conta';
+  $('url').placeholder = fixo ? 'https://endereco-do-site' : 'https://endereco-do-jogo';
+  $('enviar').textContent = fixo ? 'Salvar site' : 'Adicionar conta';
+  if (fixo && atalhos[novo]) { $('nome').value = atalhos[novo].nome; $('url').value = atalhos[novo].url; }
+  posicionar(f, rect);
+  $('nome').focus();
+}
+
+$('mais').onclick = () => abrirForm(null, $('mais').getBoundingClientRect());
+$('f').onsubmit = (e) => {
+  e.preventDefault();
+  const url = $('url').value.trim();
+  if (!/^https?:\/\//i.test(url)) return alert('Use um endereço http ou https');
+  const c = { id: 'c' + Date.now(), nome: $('nome').value.trim(), url };
+  if (alvo === null) { contas.push(c); salvar(); focar(montar(c)); }
+  else { gravarAtalho(alvo, c); $('atalhos').children[alvo].firstChild.click(); }
+  e.target.hidden = true;
+};
+// Tocar fora fecha; com painel aberto, a barra ocupa a tela toda para ele caber
+const paineis = ['f', 'r', 'g', 'menu'].map($);
+addEventListener('click', (e) => { if (e.isTrusted && !e.target.closest('#f,#r,#g,#menu,#barra') && e.target.isConnected) fecharPaineis(); });
+let aberto = false;
+new MutationObserver(() => {
+  const agora = paineis.some((p) => !p.hidden);
+  if (agora !== aberto) Nativo.painel(aberto = agora);
+}).observe(document.body, { subtree: true, attributeFilter: ['hidden'] });
+
+function temAtualizacao() { $('novo').hidden = false; }
+$('novo').onclick = () => Nativo.atualizar();
+function caiu(id) { ativas.get(id)?.icone.desligarConta(); }   // o Android fechou o jogo por falta de memória
+
+// Só a última conta usada liga sozinha; as outras ligam no toque, para poupar bateria
+const ultima = ler('ultima');
+contas.forEach((c) => montar(c, { ligado: false })); mostrarAtalho(0); mostrarAtalho(1);
+if (contas.length) $('lista').children[Math.max(0, contas.findIndex((c) => c.id === ultima))].click();
+</script>
+</body></html>
