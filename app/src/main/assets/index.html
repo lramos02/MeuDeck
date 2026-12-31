@@ -85,7 +85,7 @@ body.horizontal #atalhos{padding:0 4px}
 </aside>
 <form id="f" hidden>
   <input id="nome" placeholder="Nome da conta" required>
-  <input id="url" type="url" placeholder="https://endereco-do-jogo" required>
+  <input id="url" type="url" placeholder="https://endereco-do-site" required>
   <button id="enviar">Adicionar conta</button>
 </form>
 <form id="r" hidden>
@@ -358,6 +358,7 @@ function gravarAtalho(i, c) {
 }
 
 // O mesmo painel cadastra uma conta (alvo null) ou um site fixo (alvo 0 ou 1)
+const JOGO = 'https://pokeafk.io/';   // endereço usado em toda conta nova
 let alvo = null;
 function abrirForm(novo, rect) {
   const f = $('f'), fixo = novo !== null;
@@ -367,7 +368,8 @@ function abrirForm(novo, rect) {
   alvo = novo;
   f.reset();
   $('nome').placeholder = fixo ? 'Nome do site' : 'Nome da conta';
-  $('url').placeholder = fixo ? 'https://endereco-do-site' : 'https://endereco-do-jogo';
+  $('url').hidden = !fixo;   // conta nova só pede o nome
+  if (!fixo) $('url').value = JOGO;
   $('enviar').textContent = fixo ? 'Salvar site' : 'Adicionar conta';
   if (fixo && atalhos[novo]) { $('nome').value = atalhos[novo].nome; $('url').value = atalhos[novo].url; }
   posicionar(f, rect);
