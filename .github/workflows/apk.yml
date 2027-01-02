@@ -23,6 +23,7 @@ jobs:
       - name: Gerar
         env:
           CHAVE_ARQUIVO: ${{ runner.temp }}/chave.p12
+          CHAVE_SENHA: ${{ secrets.SENHA }}
         run: |
           gradle --no-daemon :app:assembleRelease
           cp app/build/outputs/apk/release/app-release.apk MeuDeck.apk
